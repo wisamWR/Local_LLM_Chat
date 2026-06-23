@@ -37,7 +37,11 @@ export class ChatService {
     conversation.addMessage(userMsg)
     await this.repository.saveMessage(userMsg)
 
-    // 2. Buat pesan assistant kosong (status streaming)
+    // 2. Susun konteks SEBELUM placeholder assistant ditambah,
+    //    supaya pesan terakhir = user (bukan assistant kosong yang bikin model lupa konteks).
+    const context = this.buildContext(conversation)
+
+    // 3. Buat pesan assistant kosong (status streaming)
     const assistantMsg = new Message({
       conversationId: conversation.id,
       role: 'assistant',
@@ -47,8 +51,6 @@ export class ChatService {
     conversation.addMessage(assistantMsg)
     await this.repository.saveMessage(assistantMsg)
 
-    // 3. Susun konteks (system prompt + history) dan stream
-    const context = this.buildContext(conversation)
     try {
       await this.backend.sendMessage(
         context,
@@ -82,7 +84,10 @@ export class ChatService {
 
   /** Gabungkan system prompt (kalau ada) dengan riwayat pesan. */
   private buildContext(conversation: Conversation): Message[] {
-    const history = [...conversation.getMessages()]
+    // hanya pesan final & berisi (buang placeholder kosong / yang masih streaming / gagal)
+    const history = conversation
+      .getMessages()
+      .filter((m) => m.content.trim() && (m.status === 'done' || m.isFromUser()))
     if (conversation.systemPrompt.trim()) {
       const sys = new Message({
         conversationId: conversation.id,

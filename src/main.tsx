@@ -17,7 +17,7 @@ import { ConversationService } from './services/ConversationService'
 const backend: ILLMBackend = new OllamaBackend('http://localhost:11434')
 const repository: IChatRepository = new SqliteChatRepository()
 const chatService = new ChatService(backend, repository)
-const convService = new ConversationService(repository)
+const convService = new ConversationService(repository, backend)
 
 const services: AppServices = { chatService, convService, backend }
 

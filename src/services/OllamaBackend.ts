@@ -20,11 +20,24 @@ export class OllamaBackend implements ILLMBackend {
   }
 
   async listModels(): Promise<ModelInfo[]> {
-    // TODO: GET /api/tags -> map ke ModelInfo[]
-    // const res = await fetch(`${this.baseUrl}/api/tags`)
-    // const data = await res.json()
-    // return data.models.map((m) => new ModelInfo({ name: m.name, sizeBytes: m.size, modifiedAt: new Date(m.modified_at) }))
-    throw new Error('TODO: implement listModels()')
+    let res: Response
+    try {
+      res = await fetch(`${this.baseUrl}/api/tags`)
+    } catch {
+      throw new OllamaConnectionError()
+    }
+    if (!res.ok) {
+      throw new OllamaConnectionError(`Ollama merespon status ${res.status}`)
+    }
+    const data: OllamaTagsResponse = await res.json()
+    return (data.models ?? []).map(
+      (m) =>
+        new ModelInfo({
+          name: m.name,
+          sizeBytes: m.size,
+          modifiedAt: m.modified_at ? new Date(m.modified_at) : undefined,
+        }),
+    )
   }
 
   /**
@@ -79,4 +92,8 @@ export class OllamaBackend implements ILLMBackend {
       }
     }
   }
+}
+
+interface OllamaTagsResponse {
+  models?: { name: string; size: number; modified_at?: string }[]
 }

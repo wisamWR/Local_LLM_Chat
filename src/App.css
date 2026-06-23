@@ -56,6 +56,15 @@ body { margin: 0; background: var(--bg); color: var(--text); }
 .chat__messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .chat__empty { margin: auto; color: var(--muted); }
 .chat__error { color: #ff6b6b; padding: 8px 16px; }
+.chat__banner {
+  display: flex; align-items: center; gap: 12px;
+  background: #4a2b00; color: #ffcf99;
+  padding: 10px 16px; border-bottom: 1px solid var(--border);
+}
+.chat__banner button {
+  margin-left: auto; padding: 4px 12px; border-radius: 6px;
+  border: 1px solid #ffcf99; background: transparent; color: #ffcf99; cursor: pointer;
+}
 
 .bubble { max-width: 70%; padding: 10px 14px; border-radius: 12px; line-height: 1.5; }
 .bubble p { margin: 0 0 8px; }
