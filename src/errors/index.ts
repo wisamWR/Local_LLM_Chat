@@ -1,0 +1,5 @@
+export { AppError } from './AppError'
+export { OllamaConnectionError } from './OllamaConnectionError'
+export { ModelNotFoundError } from './ModelNotFoundError'
+export { StorageError } from './StorageError'
+export { ValidationError } from './ValidationError'
