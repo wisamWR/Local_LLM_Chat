@@ -9,6 +9,7 @@ import { Sidebar } from '../components/Sidebar'
 import { ChatBubble } from '../components/ChatBubble'
 import { ChatInput } from '../components/ChatInput'
 import { ModelSelector } from '../components/ModelSelector'
+import { SystemPromptEditor } from '../components/SystemPromptEditor'
 
 /**
  * Halaman utama — merangkai semua komponen.
@@ -20,6 +21,9 @@ export function ChatPage() {
   const [active, setActive] = useState<Conversation | null>(null)
   const [models, setModels] = useState<ModelInfo[]>([])
   const [backendError, setBackendError] = useState<string | null>(null)
+  const [showSettings, setShowSettings] = useState(false)
+  const [, bump] = useState(0) // paksa re-render setelah mutasi `active` (ref sama)
+  const forceRerender = () => bump((n) => n + 1)
   const { messages, isStreaming, error, send, stop, refresh } = useChat(active)
   const bottomRef = useRef<HTMLDivElement>(null)
 
@@ -50,12 +54,36 @@ export function ChatPage() {
     refresh(conv)
   }
 
+  const handleDelete = async (id: string) => {
+    if (!window.confirm('Hapus percakapan ini? Tindakan tidak bisa dibatalkan.')) return
+    await remove(id)
+    if (active?.id === id) setActive(null)
+  }
+
   const handleSelect = async (id: string) => {
     const conv = await open(id)
     if (conv) {
       setActive(conv)
       refresh(conv)
     }
+  }
+
+  // Ubah model / system prompt → mutasi object + persist ke DB + re-render.
+  const handleModelChange = async (model: string) => {
+    if (!active) return
+    active.model = model
+    forceRerender()
+    await convService.updateConversation(active)
+  }
+
+  const handleSystemPromptChange = (prompt: string) => {
+    if (!active) return
+    active.systemPrompt = prompt
+    forceRerender()
+  }
+
+  const persistSystemPrompt = async () => {
+    if (active) await convService.updateConversation(active)
   }
 
   // Kirim pesan + auto-generate judul dari pesan user pertama.
@@ -76,7 +104,7 @@ export function ChatPage() {
         activeId={active?.id ?? null}
         onSelect={handleSelect}
         onNew={handleNew}
-        onDelete={remove}
+        onDelete={handleDelete}
       />
       <main className="chat">
         {backendError && (
@@ -91,17 +119,23 @@ export function ChatPage() {
               <ModelSelector
                 models={models}
                 value={active.model}
-                onChange={(m) => {
-                  active.model = m
-                  setActive(
-                    Object.assign(
-                      Object.create(Object.getPrototypeOf(active)),
-                      active,
-                    ),
-                  )
-                }}
+                onChange={handleModelChange}
               />
+              <button
+                className={`chat__settings-btn ${showSettings ? 'active' : ''}`}
+                onClick={() => setShowSettings((s) => !s)}
+              >
+                ⚙ System Prompt
+              </button>
             </header>
+            {showSettings && (
+              <div className="chat__settings" onBlur={persistSystemPrompt}>
+                <SystemPromptEditor
+                  value={active.systemPrompt}
+                  onChange={handleSystemPromptChange}
+                />
+              </div>
+            )}
             <div className="chat__messages">
               {messages.map((m) => (
                 <ChatBubble key={m.id} message={m} />
@@ -117,7 +151,13 @@ export function ChatPage() {
             />
           </>
         ) : (
-          <div className="chat__empty">Pilih atau buat percakapan baru.</div>
+          <div className="chat__empty">
+            <h2>💬 Local LLM Chat</h2>
+            <p>Pilih percakapan di samping, atau mulai yang baru.</p>
+            <button className="chat__empty-btn" onClick={handleNew} disabled={!!backendError}>
+              + Percakapan Baru
+            </button>
+          </div>
         )}
       </main>
     </div>

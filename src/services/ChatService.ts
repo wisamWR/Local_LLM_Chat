@@ -2,6 +2,7 @@ import { ILLMBackend } from '../interfaces/ILLMBackend'
 import { IChatRepository } from '../interfaces/IChatRepository'
 import { Conversation } from '../models/Conversation'
 import { Message } from '../models/Message'
+import { ValidationError } from '../errors/ValidationError'
 
 /**
  * BUSINESS LOGIC chat (docs §3).
@@ -25,13 +26,19 @@ export class ChatService {
     userText: string,
     onToken: (assistant: Message, token: string) => void,
   ): Promise<void> {
+    // 0. Validasi input (demonstrasi ValidationError, docs §10)
+    const text = userText.trim()
+    if (!text) {
+      throw new ValidationError('Pesan tidak boleh kosong')
+    }
+
     this.abortController = new AbortController()
 
     // 1. Simpan pesan user
     const userMsg = new Message({
       conversationId: conversation.id,
       role: 'user',
-      content: userText,
+      content: text,
       status: 'done',
     })
     conversation.addMessage(userMsg)

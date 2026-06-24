@@ -39,6 +39,11 @@ export class ConversationService {
     await this.repository.deleteConversation(id)
   }
 
+  /** Simpan perubahan metadata percakapan (system prompt, model, dll). */
+  async updateConversation(conv: Conversation): Promise<void> {
+    await this.repository.saveConversation(conv)
+  }
+
   /**
    * Generate judul ringkas via LLM lokal (Ollama) berdasarkan isi chat.
    * Fallback ke potongan pesan user pertama kalau LLM gagal/kosong.

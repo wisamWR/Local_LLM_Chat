@@ -2,6 +2,7 @@ import { ILLMBackend } from '../interfaces/ILLMBackend'
 import { Message } from '../models/Message'
 import { ModelInfo } from '../models/ModelInfo'
 import { OllamaConnectionError } from '../errors/OllamaConnectionError'
+import { ModelNotFoundError } from '../errors/ModelNotFoundError'
 
 /**
  * POLYMORPHISM (docs §5.4): implements ILLMBackend.
@@ -67,7 +68,14 @@ export class OllamaBackend implements ILLMBackend {
       throw new OllamaConnectionError()
     }
 
-    if (!response.ok || !response.body) {
+    if (!response.ok) {
+      // Ollama balas 404 saat model belum di-pull → error spesifik (docs §5.2)
+      if (response.status === 404) {
+        throw new ModelNotFoundError(model)
+      }
+      throw new OllamaConnectionError(`Ollama merespon status ${response.status}`)
+    }
+    if (!response.body) {
       throw new OllamaConnectionError(`Ollama merespon status ${response.status}`)
     }
 
