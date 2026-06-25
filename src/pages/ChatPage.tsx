@@ -10,6 +10,7 @@ import { ChatBubble } from '../components/ChatBubble'
 import { ChatInput } from '../components/ChatInput'
 import { ModelSelector } from '../components/ModelSelector'
 import { SystemPromptEditor } from '../components/SystemPromptEditor'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 
 /**
  * Halaman utama — merangkai semua komponen.
@@ -22,6 +23,7 @@ export function ChatPage() {
   const [models, setModels] = useState<ModelInfo[]>([])
   const [backendError, setBackendError] = useState<string | null>(null)
   const [showSettings, setShowSettings] = useState(false)
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null)
   const [, bump] = useState(0) // paksa re-render setelah mutasi `active` (ref sama)
   const forceRerender = () => bump((n) => n + 1)
   const { messages, isStreaming, error, send, stop, refresh } = useChat(active)
@@ -54,8 +56,13 @@ export function ChatPage() {
     refresh(conv)
   }
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm('Hapus percakapan ini? Tindakan tidak bisa dibatalkan.')) return
+  // Tampilkan modal konfirmasi (bukan window.confirm bawaan OS).
+  const handleDelete = (id: string) => setPendingDelete(id)
+
+  const confirmDelete = async () => {
+    const id = pendingDelete
+    setPendingDelete(null)
+    if (!id) return
     await remove(id)
     if (active?.id === id) setActive(null)
   }
@@ -160,6 +167,16 @@ export function ChatPage() {
           </div>
         )}
       </main>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title="Hapus percakapan?"
+        message="Percakapan dan seluruh pesannya akan dihapus permanen. Tindakan ini tidak bisa dibatalkan."
+        confirmLabel="Hapus"
+        cancelLabel="Batal"
+        onConfirm={confirmDelete}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   )
 }
